@@ -1,8 +1,21 @@
+const BASE_SITE_ORIGINS = [
+  "https://thebirchwoodacademy.com",
+  "https://www.thebirchwoodacademy.com",
+  "https://admin.thebirchwoodacademy.com",
+  "https://api.thebirchwoodacademy.com",
+];
+
 function parseAllowedOrigins() {
-  return (process.env.CORS_ORIGIN || "*")
+  const fromEnv = (process.env.CORS_ORIGIN || "")
     .split(",")
     .map((origin) => origin.trim().replace(/\/$/, ""))
     .filter(Boolean);
+
+  // Keep "*" usable when explicitly set, otherwise always allow the live site.
+  if (fromEnv.includes("*")) return ["*"];
+
+  const merged = new Set([...BASE_SITE_ORIGINS, ...fromEnv]);
+  return Array.from(merged);
 }
 
 function hostnameOf(value) {
@@ -13,9 +26,15 @@ function hostnameOf(value) {
   }
 }
 
+function isLocalDevOrigin(origin) {
+  const host = hostnameOf(origin);
+  return host === "localhost" || host === "127.0.0.1";
+}
+
 function isOriginAllowed(origin, allowedOrigins = parseAllowedOrigins()) {
   if (!origin) return true;
   if (allowedOrigins.includes("*")) return true;
+  if (isLocalDevOrigin(origin)) return true;
 
   const normalized = origin.replace(/\/$/, "");
   if (allowedOrigins.includes(normalized)) return true;
