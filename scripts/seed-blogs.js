@@ -2,6 +2,8 @@
  * Seed website blog notes from the public careers/blog content.
  *
  *   node scripts/seed-blogs.js
+ *
+ * Uses local website images when present; otherwise downloads fallback photos.
  */
 require("../config/loadEnv");
 const fs = require("fs");
@@ -27,6 +29,8 @@ const BLOGS = [
     excerpt:
       "Friendship grows in small, repeated moments: a greeting, a shared material, and an adult who stays nearby without taking over.",
     localImage: "blog-socialization.jpg",
+    imageUrl:
+      "https://images.pexels.com/photos/8613089/pexels-photo-8613089.jpeg?auto=compress&cs=tinysrgb&w=1200",
     label: "Friendship",
     paragraphs: [
       "At Birchwood Montessori Academy, social life is part of the work of the day. Children greet one another, wait for a turn with a material, and ask for help in plain words. Those small exchanges are how confidence with other people begins.",
@@ -40,6 +44,8 @@ const BLOGS = [
     title: "A prepared space at home",
     excerpt: "A low shelf, a few real tools, and a place for work to stay out teach more than a room full of toys.",
     localImage: "blog-prepared-space.jpg",
+    imageUrl:
+      "https://images.pexels.com/photos/4145354/pexels-photo-4145354.jpeg?auto=compress&cs=tinysrgb&w=1200",
     label: "At home",
     paragraphs: [
       "The classrooms at Birchwood are arranged so a child can see what to do next. Materials sit on open shelves, each with its own place to return to. The same idea works on a much smaller scale at home.",
@@ -54,6 +60,8 @@ const BLOGS = [
     excerpt:
       "Pouring, washing, and caring for the room come before abstract lessons because they build the hand, the will, and the habit of finishing.",
     localImage: "blog-practical-life.jpg",
+    imageUrl:
+      "https://images.pexels.com/photos/8613086/pexels-photo-8613086.jpeg?auto=compress&cs=tinysrgb&w=1200",
     label: "Practical life",
     paragraphs: [
       "Montessori practical life is ordinary work made small enough for a child: pouring water, washing a table, folding a cloth, caring for a plant. Birchwood uses this work because it is real, and because a child can tell when it is done well.",
@@ -68,6 +76,8 @@ const BLOGS = [
     excerpt:
       "Notice what your child returns to, then protect a quiet stretch of time so that interest can grow into real work.",
     localImage: "blog-observation.jpg",
+    imageUrl:
+      "https://images.pexels.com/photos/8613318/pexels-photo-8613318.jpeg?auto=compress&cs=tinysrgb&w=1200",
     label: "Observation",
     paragraphs: [
       "In a Montessori classroom, adults watch before they teach. The same habit helps at home. Notice which activity your child returns to without being asked, and which one they leave unfinished.",
@@ -82,6 +92,8 @@ const BLOGS = [
     excerpt:
       "Rich language grows from real conversations: naming what you see, listening fully, and leaving room for the child to answer.",
     localImage: "blog-language.jpg",
+    imageUrl:
+      "https://images.pexels.com/photos/256455/pexels-photo-256455.jpeg?auto=compress&cs=tinysrgb&w=1200",
     label: "Language",
     paragraphs: [
       "Children learn words from the adults who live beside them. At Birchwood, guides name materials clearly and speak in full sentences. Families can do the same at the table, on a walk, and while packing a bag.",
@@ -95,6 +107,8 @@ const BLOGS = [
     title: "Building independence in small steps",
     excerpt: "Independence grows when a child can finish a job alone: dressing, pouring, packing, and putting things back.",
     localImage: "blog-independence.jpg",
+    imageUrl:
+      "https://images.pexels.com/photos/8613094/pexels-photo-8613094.jpeg?auto=compress&cs=tinysrgb&w=1200",
     label: "Independence",
     paragraphs: [
       "Independence is not leaving a child alone with a hard task. It is arranging the environment so the next step is possible: a low hook, a small jug, shoes that fasten without help.",
@@ -109,6 +123,8 @@ const BLOGS = [
     excerpt:
       "Fresh air, climbing, and open space help children settle their bodies so classroom work feels possible again.",
     localImage: "blog-movement.jpg",
+    imageUrl:
+      "https://images.pexels.com/photos/296301/pexels-photo-296301.jpeg?auto=compress&cs=tinysrgb&w=1200",
     label: "Movement",
     paragraphs: [
       "Young children need to move. Outdoor time is not a break from learning; it is part of how the body prepares for careful work indoors.",
@@ -122,6 +138,8 @@ const BLOGS = [
     title: "Grace and courtesy at home",
     excerpt: "Please, thank you, waiting, and gentle hands are practised in tiny lessons, not long lectures.",
     localImage: "blog-courtesy.jpg",
+    imageUrl:
+      "https://images.pexels.com/photos/8613317/pexels-photo-8613317.jpeg?auto=compress&cs=tinysrgb&w=1200",
     label: "Courtesy",
     paragraphs: [
       "Grace and courtesy in Montessori means short, clear lessons in how people live together: how to greet, how to interrupt politely, how to walk around someone’s work.",
@@ -136,6 +154,8 @@ const BLOGS = [
     excerpt:
       "The first weeks are about trust and routine. Small, predictable habits help a child feel safe enough to begin work.",
     localImage: "blog-settling-in.jpg",
+    imageUrl:
+      "https://images.pexels.com/photos/8613087/pexels-photo-8613087.jpeg?auto=compress&cs=tinysrgb&w=1200",
     label: "Settling in",
     paragraphs: [
       "A new classroom asks a child to learn new people, new materials, and a new rhythm. That takes time. Trust grows through repeated, calm arrivals more than through one perfect first day.",
@@ -146,14 +166,41 @@ const BLOGS = [
   },
 ];
 
-async function copyBlogImage(localImage) {
-  const source = path.join(WEBSITE_BLOG_DIR, localImage);
-  if (!fs.existsSync(source)) {
-    throw new Error(`Blog image not found: ${source}`);
+async function downloadImage(url, destPath) {
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": "BirchwoodSeedScript/1.0 (website blog seeder)",
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Could not download ${url} (${res.status})`);
   }
+  await fs.promises.writeFile(destPath, Buffer.from(await res.arrayBuffer()));
+}
+
+async function ensureBlogImage(item) {
   await fs.promises.mkdir(UPLOAD_DIR, { recursive: true });
-  const destName = `seed-${localImage}`;
-  await fs.promises.copyFile(source, path.join(UPLOAD_DIR, destName));
+  const destName = `seed-${item.localImage}`;
+  const destPath = path.join(UPLOAD_DIR, destName);
+
+  if (fs.existsSync(destPath) && fs.statSync(destPath).size > 0) {
+    console.log(`Image kept: ${destName}`);
+    return destName;
+  }
+
+  const localPath = path.join(WEBSITE_BLOG_DIR, item.localImage);
+  if (fs.existsSync(localPath) && fs.statSync(localPath).size > 0) {
+    await fs.promises.copyFile(localPath, destPath);
+    console.log(`Image copied: ${item.localImage} → ${destName}`);
+    return destName;
+  }
+
+  if (!item.imageUrl) {
+    throw new Error(`Blog image not found locally and no download URL for ${item.localImage}`);
+  }
+
+  await downloadImage(item.imageUrl, destPath);
+  console.log(`Image downloaded: ${destName}`);
   return destName;
 }
 
@@ -171,7 +218,7 @@ async function seedBlogs() {
   }
 
   for (const item of BLOGS) {
-    const image = await copyBlogImage(item.localImage);
+    const image = await ensureBlogImage(item);
     await Blog.create({
       title: item.title,
       slug: item.slug,
