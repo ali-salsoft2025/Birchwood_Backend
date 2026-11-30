@@ -110,8 +110,10 @@ exports.listJobs = async (req, res) => {
     if (!page) return fail(res, 400, "This request is not allowed");
     const now = new Date();
     const filter = {
-      status: "OPEN",
-      $or: [{ closingOn: null }, { closingOn: { $exists: false } }, { closingOn: { $gte: now } }],
+      $and: [
+        { $or: [{ status: "OPEN" }, { status: { $exists: false } }, { status: null }] },
+        { $or: [{ closingOn: null }, { closingOn: { $exists: false } }, { closingOn: { $gte: now } }] },
+      ],
     };
     const [rows, total] = await Promise.all([
       Job.find(filter).sort({ createdAt: -1 }).skip(page.skip).limit(page.limit).lean(),

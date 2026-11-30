@@ -44,19 +44,20 @@ function splitLines(value, maxItems = 40, maxLen = 400) {
 function publicJob(doc, { includeDescription = false } = {}) {
   const closingOn = doc.closingOn ? new Date(doc.closingOn) : null;
   const createdAt = doc.createdAt ? new Date(doc.createdAt) : null;
+  const summary = cleanText(doc.summary || doc.description, 280);
   const job = {
     id: String(doc._id),
     title: cleanText(doc.title, 120),
     department: cleanText(doc.department, 80),
     organization: cleanText(doc.organization || doc.department, 120) || "The Birchwood Academy",
     employmentType: doc.employmentType || "FULL_TIME",
-    location: cleanText(doc.location, 80),
-    summary: cleanText(doc.summary, 280),
+    location: cleanText(doc.location, 80) || "Campus",
+    summary,
     closingOn: closingOn && !Number.isNaN(closingOn.getTime()) ? closingOn.toISOString() : null,
     createdAt: createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toISOString() : null,
   };
   if (includeDescription) {
-    job.description = cleanText(doc.description, 4000);
+    job.description = cleanText(doc.description || doc.summary, 4000);
     job.responsibilities = splitLines(doc.responsibilities);
     job.requirements = splitLines(doc.requirements);
     job.workingConditions = cleanText(doc.workingConditions, 2000);
@@ -86,7 +87,8 @@ function publicBlog(doc, { includeBody = false } = {}) {
 }
 
 function jobIsOpen(doc, now = new Date()) {
-  if (!doc || doc.status !== "OPEN") return false;
+  if (!doc) return false;
+  if (doc.status && doc.status !== "OPEN") return false;
   if (!doc.closingOn) return true;
   const closing = new Date(doc.closingOn);
   if (Number.isNaN(closing.getTime())) return true;
