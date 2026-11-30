@@ -10,6 +10,8 @@
     "dev": "nodemon server.js",
     "seed": "node scripts/seed.js",
     "seed:live": "node scripts/seed.js --live --yes",
+    "seed:blogs": "node scripts/seed-blogs.js",
+    "seed:jobs": "node scripts/seed-jobs.js",
     "seed:auth": "node scripts/seed-auth.js",
     "seed:auth:live": "node scripts/seed-auth.js --live",
     "reset:admin": "node scripts/reset-admin.js",

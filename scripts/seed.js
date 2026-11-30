@@ -21,6 +21,8 @@ const { seedTimetable } = require("./seed-timetable");
 const { seedStudentAttendance } = require("./seed-student-attendance");
 const { seedTeacherAttendance } = require("./seed-teacher-attendance");
 const { seedFeesHomeworkPostsNotifications } = require("./seed-fees-homework-posts-notifications");
+const { seedBlogs } = require("./seed-blogs");
+const { seedJobs } = require("./seed-jobs");
 
 const LIVE = process.argv.includes("--live");
 const YES = process.argv.includes("--yes");
@@ -69,6 +71,8 @@ async function seed() {
     await step("Student attendance", seedStudentAttendance);
     await step("Teacher attendance", seedTeacherAttendance);
     await step("Fees, homework, posts, notifications", seedFeesHomeworkPostsNotifications);
+    await step("Website blogs", seedBlogs);
+    await step("Website jobs", seedJobs);
   } finally {
     await closeDb();
   }
