@@ -29,21 +29,60 @@ function publicGallery(doc) {
   };
 }
 
+function splitLines(value, maxItems = 40, maxLen = 400) {
+  if (Array.isArray(value)) {
+    return value.map((item) => cleanText(item, maxLen)).filter(Boolean).slice(0, maxItems);
+  }
+  return String(value || "")
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => cleanText(line.replace(/^[•\-\*]\s*/, ""), maxLen))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
 function publicJob(doc, { includeDescription = false } = {}) {
   const closingOn = doc.closingOn ? new Date(doc.closingOn) : null;
+  const createdAt = doc.createdAt ? new Date(doc.createdAt) : null;
   const job = {
     id: String(doc._id),
     title: cleanText(doc.title, 120),
     department: cleanText(doc.department, 80),
+    organization: cleanText(doc.organization || doc.department, 120) || "The Birchwood Academy",
     employmentType: doc.employmentType || "FULL_TIME",
     location: cleanText(doc.location, 80),
     summary: cleanText(doc.summary, 280),
     closingOn: closingOn && !Number.isNaN(closingOn.getTime()) ? closingOn.toISOString() : null,
+    createdAt: createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toISOString() : null,
   };
   if (includeDescription) {
     job.description = cleanText(doc.description, 4000);
+    job.responsibilities = splitLines(doc.responsibilities);
+    job.requirements = splitLines(doc.requirements);
+    job.workingConditions = cleanText(doc.workingConditions, 2000);
+    job.physicalDemands = cleanText(doc.physicalDemands, 2000);
+    job.summaryNote = cleanText(doc.summaryNote, 600);
   }
   return job;
+}
+
+function publicBlog(doc, { includeBody = false } = {}) {
+  const createdAt = doc.createdAt ? new Date(doc.createdAt) : null;
+  const blog = {
+    id: String(doc._id),
+    slug: cleanText(doc.slug, 180),
+    title: cleanText(doc.title, 160),
+    excerpt: cleanText(doc.excerpt, 400),
+    label: cleanText(doc.label, 40) || "Guide",
+    image: safeImageName(doc.image),
+    createdAt: createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toISOString() : null,
+  };
+  if (includeBody) {
+    blog.paragraphs = Array.isArray(doc.paragraphs)
+      ? doc.paragraphs.map((item) => cleanText(item, 4000)).filter(Boolean).slice(0, 40)
+      : [];
+  }
+  return blog;
 }
 
 function jobIsOpen(doc, now = new Date()) {
@@ -61,5 +100,6 @@ module.exports = {
   isObjectId,
   publicGallery,
   publicJob,
+  publicBlog,
   jobIsOpen,
 };

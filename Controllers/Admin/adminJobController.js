@@ -1,8 +1,10 @@
 const Job = require("../../Models/Job");
+const JobApplication = require("../../Models/JobApplication");
 const { ApiResponse } = require("../../Helpers");
 const { cleanText, isObjectId } = require("../../Helpers/publicPayload");
 
 const TYPES = new Set(["FULL_TIME", "PART_TIME", "CONTRACT"]);
+const APPLICATION_STATUSES = new Set(["NEW", "REVIEWED", "SHORTLISTED", "CLOSED"]);
 
 function readJob(body, current = {}) {
   const title = cleanText(body.title, 120);
@@ -19,10 +21,17 @@ function readJob(body, current = {}) {
   return {
     title,
     department: cleanText(body.department ?? current.department, 80),
+    organization:
+      cleanText(body.organization ?? current.organization, 120) || "The Birchwood Academy",
     employmentType,
     location: cleanText(body.location ?? current.location, 80) || "Campus",
     summary: cleanText(body.summary ?? current.summary, 280),
     description: cleanText(body.description ?? current.description, 4000),
+    responsibilities: cleanText(body.responsibilities ?? current.responsibilities, 6000),
+    requirements: cleanText(body.requirements ?? current.requirements, 6000),
+    workingConditions: cleanText(body.workingConditions ?? current.workingConditions, 2000),
+    physicalDemands: cleanText(body.physicalDemands ?? current.physicalDemands, 2000),
+    summaryNote: cleanText(body.summaryNote ?? current.summaryNote, 600),
     closingOn,
     status,
   };
@@ -73,5 +82,46 @@ exports.deleteJob = async (req, res) => {
     return res.json(ApiResponse({}, "Opening deleted", true));
   } catch (error) {
     return res.status(500).json(ApiResponse({}, "Unable to delete this opening", false));
+  }
+};
+
+exports.listApplications = async (req, res) => {
+  try {
+    const applications = await JobApplication.find()
+      .sort({ createdAt: -1 })
+      .limit(300)
+      .populate({ path: "job", select: "title status employmentType department" })
+      .lean();
+    return res.json(ApiResponse({ applications }, "", true));
+  } catch (error) {
+    return res.status(500).json(ApiResponse({}, "Unable to load applications", false));
+  }
+};
+
+exports.updateApplication = async (req, res) => {
+  try {
+    if (!isObjectId(req.params.id)) return res.status(404).json(ApiResponse({}, "Application not found", false));
+    const application = await JobApplication.findById(req.params.id);
+    if (!application) return res.status(404).json(ApiResponse({}, "Application not found", false));
+    const status = String(req.body?.status || "");
+    if (!APPLICATION_STATUSES.has(status)) {
+      return res.status(400).json(ApiResponse({}, "Status is not valid", false));
+    }
+    application.status = status;
+    await application.save();
+    return res.json(ApiResponse({ application }, "Application updated", true));
+  } catch (error) {
+    return res.status(500).json(ApiResponse({}, "Unable to update this application", false));
+  }
+};
+
+exports.deleteApplication = async (req, res) => {
+  try {
+    if (!isObjectId(req.params.id)) return res.status(404).json(ApiResponse({}, "Application not found", false));
+    const application = await JobApplication.findByIdAndDelete(req.params.id);
+    if (!application) return res.status(404).json(ApiResponse({}, "Application not found", false));
+    return res.json(ApiResponse({}, "Application deleted", true));
+  } catch (error) {
+    return res.status(500).json(ApiResponse({}, "Unable to delete this application", false));
   }
 };
