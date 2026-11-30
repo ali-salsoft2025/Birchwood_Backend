@@ -46,6 +46,17 @@ exports.listJobs = async (req, res) => {
   }
 };
 
+exports.getJob = async (req, res) => {
+  try {
+    if (!isObjectId(req.params.id)) return res.status(404).json(ApiResponse({}, "Opening not found", false));
+    const job = await Job.findById(req.params.id).lean();
+    if (!job) return res.status(404).json(ApiResponse({}, "Opening not found", false));
+    return res.json(ApiResponse({ job }, "", true));
+  } catch (error) {
+    return res.status(500).json(ApiResponse({}, "Unable to load this opening", false));
+  }
+};
+
 exports.createJob = async (req, res) => {
   try {
     const next = readJob(req.body);
